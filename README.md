@@ -1,29 +1,34 @@
-# Conduktor MCP
+# Kafka MCP server for Conduktor Console
 
 [![conduktor/kafka-mcp MCP server](https://glama.ai/mcp/servers/conduktor/kafka-mcp/badges/score.svg)](https://glama.ai/mcp/servers/conduktor/kafka-mcp)
 
-**Put an AI assistant in charge of your Kafka estate.**
+[Conduktor Console](https://www.conduktor.io/mcp) runs a Kafka MCP server at `/api/mcp`.
+Use it to inspect consumer lag, check schema compatibility or find who changed a topic.
+One endpoint serves the clusters you register in Console, including self-managed Apache Kafka,
+Amazon MSK and Confluent Cloud.
 
-Not a chat window onto a cluster. A way for agents — yours, or ours — to see what is actually
-happening across every cluster you run, and to act on it: reclaim the topics nobody consumes,
-attribute cost back to the teams spending it, catch the certificate expiring next month, restart
-the connector that failed at 3am, label the topics whose owner left the company.
+**What is open source?** This repository contains the [Apache 2.0](LICENSE) launcher
+[`@conduktor/mcp`](https://www.npmjs.com/package/@conduktor/mcp) for stdio clients and a local demo.
+The launcher forwards requests to Console over HTTP. Clients that support Streamable HTTP
+can skip the launcher. Both paths require Console, which runs the tools and checks permissions.
 
-The MCP endpoint ships inside [Conduktor Console](https://www.conduktor.io/console). There is
-nothing to deploy, and nothing new to secure: the assistant inherits the RBAC, audit trail and
-ownership model you already run.
+![Assistants and Console agents use the same endpoint. Access depends on the token. Message tools can return records.](docs/architecture.svg)
 
-![One endpoint for your tools and for Console agents. Every call runs under the caller's own RBAC and is audited. Metadata reaches the model; your records stay in Kafka.](docs/architecture.svg)
+## Try it locally
 
-## Try it first
-
-No Kafka to hand? [`demo/`](demo/) brings up a cluster, Console and the MCP endpoint with
-`docker compose up -d`, seeded with topics, traffic and a consumer group that is deliberately
-behind.
+From the repository root, start [the demo](demo/) with `docker compose -f demo/docker-compose.yml up -d`.
+Once the demo loads the sample data, connect your assistant and ask
+**How many partitions does the clickstream topic have?** Check the answer in Console
+against the [seed script](demo/seed.sh), which creates 12 partitions.
 
 ## Setup
 
-Create a Personal Access Token in Console, then point your MCP client at your own Console:
+For a client that supports Streamable HTTP, use your Console URL followed by `/api/mcp`
+and send a bearer token. For stdio clients, use the launcher configuration below.
+
+For local use, create a personal access token in Console. For shared or automated tasks, use
+a [machine identity](https://docs.conduktor.io/guide/conduktor-in-production/automate/mcp/connect)
+with the permissions the task needs.
 
 ```json
 {
@@ -42,60 +47,13 @@ Create a Personal Access Token in Console, then point your MCP client at your ow
 
 `/api/mcp` is appended for you. Pasting a URL that already ends in it works too.
 
-<details>
-<summary>Connecting without the package</summary>
-
-`@conduktor/mcp` wraps [`mcp-remote`](https://www.npmjs.com/package/mcp-remote). Call it
-yourself if you prefer:
-
-```json
-{
-  "mcpServers": {
-    "conduktor": {
-      "command": "npx",
-      "args": [
-        "mcp-remote",
-        "https://console.acme-corp.com/api/mcp",
-        "--header",
-        "Authorization: Bearer ${CONDUKTOR_API_TOKEN}"
-      ],
-      "env": { "CONDUKTOR_API_TOKEN": "your-personal-access-token" }
-    }
-  }
-}
-```
-
-</details>
-
-## What an assistant can ask
-
-Ask in English, get answers grounded in your actual estate rather than in documentation:
-
-> *Which topics haven't been consumed in a month, and who created them?*
-> *What did the payments team cost us last quarter, and what drove it?*
-> *This consumer group is stuck — what's the blocking message?*
-> *Which certificates expire before March, and whose are they?*
-> *Nobody owns these topics. Can you work out who should, from the lineage?*
-
-Those are not demos. Each maps onto tools below, and onto tasks an agent can run unattended.
-
-## From answering to operating
-
-The same catalogue serves two kinds of caller. Your tools — Claude Code, Cursor, scripts, your
-internal developer platform — and **agents running inside Console**, on a schedule or on an
-audit-log event, under their own machine identity.
-
-That second one is where this stops being a chatbot. An agent is a task plus an identity plus a
-bounded set of tools. It wakes up on Monday at 9am, or the moment a connector fails, works the
-problem, and comes back with something you can act on — a report, a recommendation, or a
-mutation it proposes and you approve.
-
-Every run is traced end to end: the prompt, each tool call, the tokens, the result. That is what
-you attach to a ticket, or hand to an auditor.
-
 ## Tools
 
-Thirty-one, across the whole control plane. Most read; some write, and that set is growing.
+Ask which group is behind on a topic, whether a proposed schema is compatible or how much
+storage each application used last month. The tools available depend on your Console version,
+permissions and enabled features. The [tool reference](https://docs.conduktor.io/guide/conduktor-in-production/automate/mcp/tools)
+lists the parameters and permissions. [Console agents](https://www.conduktor.io/console/agents)
+can use these tools under their own machine identity.
 
 ### Clusters
 
@@ -115,14 +73,15 @@ Thirty-one, across the whole control plane. Most read; some write, and that set 
 | `query-topics` | Filter topics across a cluster |
 | `aggregate-topics` | Group topics and compute a statistic per group — count, sum, average, min, max |
 | `insights-topics` | Partition skew, replication problems, and what is quietly wrong |
-| `set-topic-labels` **(writes)** | Label topics — ownership, environment, whatever your taxonomy is |
+| `set-topic-labels` **(writes)** | Add or update topic labels immediately |
+| `apply-topic` | Preview or apply a topic creation or configuration change |
 
 ### Messages
 
 | Tool | What it does |
 | --- | --- |
 | `get-last-messages` | The last N messages from a topic |
-| `get-record-at` | A specific record, by partition and offset — the one blocking a consumer |
+| `get-record-at` | A specific record by partition and offset |
 
 ### Consumer groups
 
@@ -130,7 +89,7 @@ Thirty-one, across the whole control plane. Most read; some write, and that set 
 | --- | --- |
 | `list-consumer-groups` | Groups with state, lag and member count |
 | `get-consumer-group` | One group in detail |
-| `list-consumer-groups-by-topic` | Who actually reads this topic |
+| `list-consumer-groups-by-topic` | Groups associated with a topic and their lag |
 
 ### Schemas
 
@@ -138,14 +97,15 @@ Thirty-one, across the whole control plane. Most read; some write, and that set 
 | --- | --- |
 | `list-subjects` · `get-subject` · `list-subject-names` | The subject catalogue |
 | `get-schema-version` | A specific version |
-| `check-schema-compatibility` | Whether a change breaks consumers, before it ships |
+| `check-schema-compatibility` | Check the proposed schema against the configured compatibility policy |
+| `apply-subject` | Preview or apply a schema registration or compatibility change |
 
-### Connect, Gateway
+### Kafka Connect
 
 | Tool | What it does |
 | --- | --- |
 | `list-connectors-detailed` · `get-connector` | Connectors and their state |
-| `list-interceptors` | Gateway interceptors configured on a cluster |
+| `apply-connector` | Preview or apply a connector creation or configuration change |
 
 ### Access, identity, governance, cost
 
@@ -155,34 +115,23 @@ Thirty-one, across the whole control plane. Most read; some write, and that set 
 | `list-service-accounts` · `get-service-account` | Non-human identities |
 | `list-certificates` | Certificates and their expiry |
 | `list-applications` | Applications registered in the catalogue |
-| `get-stream-lineage` | What flows into what |
+| `get-stream-lineage` | Which principals have permission to produce or consume, based on ACLs |
 | `query-audit-log` | Who did what, when |
-| `get-chargeback-report` | Cost attributed per team |
+| `get-chargeback-report` | Cost and usage by application, subject to Chargeback permissions |
 
-## Security is what makes this possible
+## Permissions and data access
 
-Giving an agent real access to production is only reasonable because the boundaries already
-exist and are enforced per call.
+A personal token carries your Console permissions. A machine identity has the permissions
+you grant it. For a read-only assistant, give that identity read permissions only.
 
-**It is you.** Every call carries a Console token and runs under that user's RBAC. An agent
-cannot see a cluster its owner cannot see. Revoke the owner's access and the agent loses it at
-the same instant.
+The `apply-topic`, `apply-subject` and `apply-connector` tools preview by default.
+The assistant can ask Console to apply a change. `set-topic-labels` writes immediately.
 
-**Control plane, not data plane.** What reaches the model is metadata — topics, configs,
-offsets, groups, schemas, lineage, cost. Your records stay in Kafka unless a task explicitly
-needs a tool that reads them.
-
-**Everything is audited.** Every call lands in the Console audit log, attributable to the
-identity that made it.
+Most tools return metadata. The `get-last-messages` and `get-record-at` tools can send
+record contents to the assistant and its model. Console applies the caller's masking rules.
 
 ## Documentation
 
 - [MCP server guide](https://docs.conduktor.io/guide/conduktor-in-production/automate/mcp)
 - [Product page](https://www.conduktor.io/mcp)
 - [Console documentation](https://docs.conduktor.io/)
-
-## What is in this repository
-
-The launcher published as [`@conduktor/mcp`](https://www.npmjs.com/package/@conduktor/mcp), this
-documentation, and the registry metadata. The server itself runs inside Console. For bugs in the
-server use Conduktor support; for the launcher or these docs, open an issue here.

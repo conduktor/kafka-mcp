@@ -1,6 +1,6 @@
 # Try it in two minutes
 
-A Kafka cluster, Conduktor Console and the MCP endpoint, running locally.
+Run Conduktor Console and its Kafka MCP server locally with sample topics and consumer groups.
 
 ```bash
 cd demo
@@ -59,8 +59,7 @@ Console runs on the **Free plan** here. MCP is enabled by default, so the tools 
 licence, but a handful that sit behind licensed features (chargeback, lineage) will not return
 data on this stack.
 
-Redpanda stands in for Kafka: one container instead of a broker plus a controller, healthy in
-seconds, and the wire protocol is identical as far as the tools are concerned.
+To check the connection, ask how many partitions `clickstream` has. The [seed script](seed.sh) creates 12.
 
 ```bash
 docker compose down -v   # when you're done

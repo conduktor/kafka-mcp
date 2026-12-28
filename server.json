@@ -1,13 +1,13 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.conduktor/kafka-mcp",
-  "description": "Read-only Kafka access for AI assistants: topics, consumer groups, schemas, cluster health.",
-  "title": "Conduktor",
+  "description": "Manage Kafka through Conduktor Console with RBAC. Connect over HTTP or use the open-source launcher.",
+  "title": "Conduktor Kafka MCP Server",
   "repository": {
     "url": "https://github.com/conduktor/kafka-mcp",
     "source": "github"
   },
-  "version": "1.0.1",
+  "version": "1.0.2",
   "websiteUrl": "https://www.conduktor.io/mcp",
   "remotes": [
     {
@@ -27,7 +27,7 @@
           "isRequired": true,
           "variables": {
             "token": {
-              "description": "Personal Access Token created in Conduktor Console",
+              "description": "Conduktor Console machine identity token or personal access token",
               "isRequired": true,
               "isSecret": true,
               "format": "string"
@@ -41,7 +41,7 @@
     {
       "registryType": "npm",
       "identifier": "@conduktor/mcp",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "transport": {
         "type": "stdio"
       },
@@ -54,7 +54,7 @@
         },
         {
           "name": "CONDUKTOR_API_TOKEN",
-          "description": "Personal Access Token created in Conduktor Console",
+          "description": "Conduktor Console machine identity token or personal access token",
           "isRequired": true,
           "isSecret": true,
           "format": "string"
