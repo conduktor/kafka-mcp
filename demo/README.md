@@ -1,6 +1,6 @@
 # Try it in two minutes
 
-Conduktor Console and its Kafka MCP server, connected to a local Redpanda cluster.
+Run Conduktor Console and its Kafka MCP server locally with sample topics and consumer groups.
 
 ```bash
 cd demo

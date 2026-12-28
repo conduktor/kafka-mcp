@@ -5,7 +5,7 @@
 [Conduktor Console](https://www.conduktor.io/mcp) runs a Kafka MCP server at `/api/mcp`.
 Use it to inspect consumer lag, check schema compatibility or find who changed a topic.
 One endpoint serves the clusters you register in Console, including self-managed Apache Kafka,
-Amazon MSK, Confluent Cloud and Redpanda.
+Amazon MSK and Confluent Cloud.
 
 **What is open source?** This repository contains the [Apache 2.0](LICENSE) launcher
 [`@conduktor/mcp`](https://www.npmjs.com/package/@conduktor/mcp) for stdio clients and a local demo.
@@ -17,9 +17,9 @@ can skip the launcher. Both paths require Console, which runs the tools and chec
 ## Try it locally
 
 From the repository root, start [the demo](demo/) with `docker compose -f demo/docker-compose.yml up -d`.
-It runs Console with a Kafka-compatible Redpanda cluster. Once the seed job finishes, connect
-your assistant and ask **How many partitions does the clickstream topic have?** Check the answer
-in Console against the [seed script](demo/seed.sh), which creates 12 partitions.
+Once the demo loads the sample data, connect your assistant and ask
+**How many partitions does the clickstream topic have?** Check the answer in Console
+against the [seed script](demo/seed.sh), which creates 12 partitions.
 
 ## Setup
 
